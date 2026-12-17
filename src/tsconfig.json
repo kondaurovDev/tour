@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "rootDir": ".",
+    "outDir": "../dist",
+    "strict": true,
+    "sourceMap": true,
+    "skipLibCheck": true,
+    "noEmitOnError": true,
+    "types": ["node"],
+
+    // Nest: декораторы и метаданные типов для внедрения зависимостей
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": ["."]
+}

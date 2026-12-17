@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: tour
+      POSTGRES_PASSWORD: tour
+      POSTGRES_DB: tour
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'tour']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: tour
+      RABBITMQ_DEFAULT_PASS: tour
+    ports:
+      - '5672:5672' # AMQP
+      - '15672:15672' # веб-интерфейс: http://localhost:15672
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://tour:tour@postgres:5432/tour
+      RABBITMQ_URL: amqp://tour:tour@rabbitmq:5672
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Пульт демо: http://localhost:8080. Отдельно от сервиса, тот же образ.
+  demo:
+    build: .
+    command: ['node', '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', 'scripts/demo/server.ts']
+    environment:
+      DATABASE_URL: postgres://tour:tour@postgres:5432/tour
+      RABBITMQ_URL: amqp://tour:tour@rabbitmq:5672
+      API_URL: http://app:3000
+    ports:
+      - '8080:8080'
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  pgdata:

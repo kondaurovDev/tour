@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Турнир на ставках — демо</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --card: #fff;
+        --text: #1d2330;
+        --muted: #6b7385;
+        --line: #e3e6ec;
+        --accent: #2f6fed;
+        --ok: #1f9d55;
+        --warn: #c27c0e;
+        --bad: #d64545;
+        --hl: #fff8e6;
+        font:
+          15px/1.45 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px 20px;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      header h1 {
+        font-size: 20px;
+        margin: 0;
+      }
+      header p {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 320px 1fr 280px;
+        gap: 14px;
+      }
+      .column {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-height: 0;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      section.fill {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 0 0 8px;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 13px;
+        margin: 0 0 10px;
+      }
+      .code {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 12px;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        padding: 6px 12px;
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        background: #fff;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      button.small {
+        font-size: 12px;
+        padding: 2px 8px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      /* Сценарий */
+      #next {
+        margin: 10px 0;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--hl);
+        font-size: 14px;
+      }
+      #next:empty {
+        display: none;
+      }
+      #next .counter {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      /* Своё событие */
+      form {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 10px;
+        align-items: center;
+        font-size: 14px;
+      }
+      form label {
+        color: var(--muted);
+      }
+      input,
+      select {
+        font: inherit;
+        font-size: 14px;
+        padding: 4px 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        width: 100%;
+        background: #fff;
+      }
+      form .row {
+        grid-column: 1 / -1;
+        margin-top: 4px;
+      }
+
+      /* Лента */
+      #feed {
+        flex: 1;
+        overflow: auto;
+        margin: 0 -16px -14px;
+        padding: 0 16px;
+      }
+      .item {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .item:first-child {
+        animation: flash 1.2s ease-out;
+      }
+      @keyframes flash {
+        from {
+          background: var(--hl);
+        }
+      }
+      .event {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: baseline;
+      }
+      .event .n {
+        color: var(--muted);
+        font-size: 12px;
+        min-width: 24px;
+      }
+      .event .type {
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 12px;
+        padding: 1px 6px;
+        border-radius: 4px;
+        background: #eef2fb;
+        color: var(--accent);
+      }
+      .event .type.rollback {
+        background: #fbf3e4;
+        color: var(--warn);
+      }
+      .event .tag {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .reaction {
+        margin: 4px 0 0 34px;
+        font-size: 14px;
+      }
+      .reaction::before {
+        content: '↳ ';
+        color: var(--muted);
+      }
+      .actions {
+        margin: 6px 0 0 34px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      .same {
+        color: var(--muted);
+      }
+      .empty {
+        color: var(--muted);
+        padding: 12px 0;
+      }
+
+      /* Лидерборд */
+      #me {
+        margin: 8px 0;
+        padding: 8px 10px;
+        border-radius: 7px;
+        background: var(--bg);
+        font-size: 14px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      td,
+      th {
+        padding: 5px 6px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 13px;
+      }
+      .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      tr.last td {
+        background: var(--hl);
+      }
+      tr.me td {
+        font-weight: 600;
+      }
+      .scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+      }
+      #error {
+        color: var(--bad);
+        font-size: 13px;
+      }
+
+      @media (max-width: 1000px) {
+        body {
+          height: auto;
+        }
+        main {
+          grid-template-columns: 1fr;
+        }
+        #feed {
+          max-height: 60vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Турнир на ставках — демо</h1>
+      <p>
+        Пульт играет роль платформы ставок: отправляет события в RabbitMQ. Сервис турнира их
+        обрабатывает — в ленте видно, как он отреагировал. <span id="error"></span>
+      </p>
+    </header>
+
+    <main>
+      <div class="column">
+        <section>
+          <h2>Демо-сценарий</h2>
+          <p class="hint">14 событий, по одному на каждый особый случай.</p>
+          <button id="start" class="primary">Начать сценарий</button>
+          <span class="hint">очистит данные</span>
+          <div id="next"></div>
+          <div class="row">
+            <button id="step" disabled>Отправить шаг ▶</button>
+            <button id="rest" disabled>Все оставшиеся</button>
+          </div>
+        </section>
+
+        <section>
+          <h2>Своё событие</h2>
+          <p class="hint">Для вопросов «а что будет, если…». Каждый раз — новая ставка.</p>
+          <form id="custom">
+            <label for="f-player">Игрок</label>
+            <input id="f-player" value="anna" />
+            <label for="f-currency">Валюта</label>
+            <select id="f-currency">
+              <option>USD</option>
+              <option>EUR</option>
+              <option>GBP</option>
+              <option>BRL</option>
+              <option value="XYZ">XYZ (нет в курсах)</option>
+            </select>
+            <label for="f-stake">Ставка</label>
+            <input id="f-stake" value="10" />
+            <label for="f-win">Выплата</label>
+            <input id="f-win" value="35" />
+            <div class="row">
+              <button type="submit" value="bet.settled">bet.settled ▶</button>
+              <button type="submit" value="bet.rollback">bet.rollback ▶</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <section class="fill">
+        <h2>Лента: что пришло → что сделал сервис</h2>
+        <p class="hint">
+          Новые сверху. Сервис ничего не отвечает отправителю, поэтому реакцию пульт видит по базе:
+          ставка и очки игрока до и после события.
+        </p>
+        <div id="feed"><p class="empty">Начните сценарий или отправьте своё событие.</p></div>
+      </section>
+
+      <section class="fill">
+        <h2>Лидерборд</h2>
+        <p class="hint">
+          Ответ <span class="code">GET /leaderboard</span>. Жёлтым — игрок последнего события.
+        </p>
+        <label class="hint">X-Player-Id <input id="player" placeholder="например, fred" /></label>
+        <div id="me"></div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th class="num">Место</th>
+                <th>Игрок</th>
+                <th class="num">Очки</th>
+              </tr>
+            </thead>
+            <tbody id="top"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+      let scenario = []
+      let next = 0
+      let sent = 0
+      let lastPlayer = null
+      let busy = false
+
+      async function api(method, path, body) {
+        const res = await fetch(path, {
+          method,
+          headers: body ? { 'content-type': 'application/json' } : {},
+          body: body ? JSON.stringify(body) : undefined,
+        })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.error ?? res.statusText)
+        return data
+      }
+
+      // textContent, а не innerHTML: данные приходят извне
+      function el(tag, className, text) {
+        const node = document.createElement(tag)
+        if (className) node.className = className
+        if (text !== undefined) node.textContent = text
+        return node
+      }
+
+      // "1a2b3c4d-b3" → "b3"
+      const shortId = (betId) => betId.replace(/^[0-9a-f]{8}-/, '')
+
+      function reaction(type, event, { before, after, knownCurrency }) {
+        const score = `${event.playerId}: ${before.score} → ${after.score} очков`
+        const out = after.score === 0 && before.score > 0 ? ' (выбыл из рейтинга)' : ''
+
+        if (!after.bet) {
+          if (after.dlq > before.dlq) {
+            return knownCurrency
+              ? ['отклонено → DLQ: событие не прошло проверку', 'bad']
+              : [`отклонено → DLQ: валюты ${event.currency} нет в курсах`, 'bad']
+          }
+          return ['сервис ещё не обработал событие', 'same']
+        }
+
+        const was = before.bet
+        if (type === 'bet.settled') {
+          if (was?.status === 'settled')
+            return ['пропущено: эта ставка уже учтена (повтор)', 'same']
+          if (was) return ['пропущено: ставка уже отменена, очки не начисляются', 'same']
+          if (Number(after.bet.points) === 0) {
+            return ['ставка записана, 0 очков: выплата не больше ставки', 'same']
+          }
+          return [`+${after.bet.points} очков · ${score}`, 'ok']
+        }
+
+        if (!was) {
+          return [
+            'ставки ещё не было: записана сразу отменённой, поздний settled не засчитается',
+            'warn',
+          ]
+        }
+        if (was.status === 'rolled_back') return ['пропущено: ставка уже отменена (повтор)', 'same']
+        if (Number(after.bet.points) === 0) return ['ставка отменена, очков за неё не было', 'warn']
+        return [`ставка отменена, −${after.bet.points} очков · ${score}${out}`, 'warn']
+      }
+
+      async function send(type, event, tag) {
+        const result = await api('POST', '/api/events', { type, event })
+        const [text, cls] = reaction(type, event, result)
+        lastPlayer = event.playerId
+        sent++
+
+        const item = el('div', 'item')
+        const head = el('div', 'event')
+        head.append(
+          el('span', 'n', `#${sent}`),
+          el('span', type === 'bet.rollback' ? 'type rollback' : 'type', type),
+          el('b', '', shortId(event.betId)),
+          el(
+            'span',
+            '',
+            `${event.playerId} · ${event.stake} ${event.currency} → ${event.winAmount}`,
+          ),
+        )
+        if (tag) head.append(el('span', 'tag', tag))
+        item.append(head, el('div', `reaction ${cls}`, text))
+
+        const actions = el('div', 'actions row')
+        const again = el('button', 'small', 'повторить')
+        again.onclick = () => action(() => send(type, event))
+        const opposite = type === 'bet.settled' ? 'bet.rollback' : 'bet.settled'
+        const other = el(
+          'button',
+          'small',
+          type === 'bet.settled' ? 'отменить (rollback)' : 'прислать settled',
+        )
+        other.onclick = () => action(() => send(opposite, event))
+        actions.append(again, other)
+        item.append(actions)
+
+        $('feed').querySelector('.empty')?.remove()
+        $('feed').prepend(item)
+        $('feed').scrollTop = 0
+        await refreshLeaderboard()
+      }
+
+      function renderScenario() {
+        const box = $('next')
+        box.replaceChildren()
+        if (scenario.length > 0) {
+          if (next < scenario.length) {
+            const s = scenario[next]
+            box.append(
+              el('div', 'counter', `Шаг ${next + 1} из ${scenario.length} · ${s.type}`),
+              el('div', '', s.note),
+            )
+          } else {
+            box.append(el('div', '', 'Сценарий пройден: eve 27, anna 27, fred 18, gus 10.'))
+          }
+        }
+        const finished = next >= scenario.length
+        $('step').disabled = busy || finished
+        $('rest').disabled = busy || finished
+        $('start').disabled = busy
+        for (const b of document.querySelectorAll('form button, .actions button')) {
+          b.disabled = busy
+        }
+      }
+
+      async function sendStep() {
+        const s = scenario[next]
+        next++
+        await send(s.type, s.event, `шаг ${next}`)
+        renderScenario()
+      }
+
+      // события уходят строго по одному
+      async function action(fn) {
+        if (busy) return
+        busy = true
+        $('error').textContent = ''
+        renderScenario()
+        try {
+          await fn()
+        } catch (err) {
+          $('error').textContent = err.message
+        } finally {
+          busy = false
+          renderScenario()
+        }
+      }
+
+      function renderLeaderboard(board) {
+        if (board.error) {
+          $('me').textContent = board.error
+          $('top').replaceChildren()
+          return
+        }
+        const me = board.me
+        if (!me) $('me').textContent = 'Введите X-Player-Id, чтобы увидеть место игрока.'
+        else if (me.position === null) $('me').textContent = `${me.playerId}: вне рейтинга, 0 очков`
+        else $('me').textContent = `${me.playerId}: ${me.position} место, ${me.points} очков`
+
+        $('top').replaceChildren(
+          ...board.top.map((e) => {
+            const tr = el('tr')
+            if (e.playerId === lastPlayer) tr.classList.add('last')
+            if (me && e.playerId === me.playerId) tr.classList.add('me')
+            tr.append(
+              el('td', 'num', e.position),
+              el('td', '', e.playerId),
+              el('td', 'num', e.points),
+            )
+            return tr
+          }),
+        )
+        if (board.top.length === 0) {
+          const tr = el('tr')
+          tr.append(el('td'), el('td', 'same', 'пока никого'), el('td'))
+          $('top').append(tr)
+        }
+      }
+
+      async function refreshLeaderboard() {
+        const player = encodeURIComponent($('player').value.trim())
+        renderLeaderboard(await api('GET', `/api/leaderboard?player=${player}`))
+      }
+
+      $('start').onclick = () =>
+        action(async () => {
+          scenario = await api('POST', '/api/scenario')
+          next = 0
+          sent = 0
+          lastPlayer = null
+          $('feed').replaceChildren(el('p', 'empty', 'Данные очищены. Отправьте первый шаг.'))
+          await refreshLeaderboard()
+        })
+
+      $('step').onclick = () => action(sendStep)
+
+      $('rest').onclick = () =>
+        action(async () => {
+          while (next < scenario.length) await sendStep()
+        })
+
+      $('custom').onsubmit = (e) => {
+        e.preventDefault()
+        const event = {
+          betId: `my-${crypto.randomUUID().slice(0, 4)}`,
+          playerId: $('f-player').value.trim(),
+          currency: $('f-currency').value,
+          stake: $('f-stake').value.trim(),
+          winAmount: $('f-win').value.trim(),
+          settledAt: new Date().toISOString(),
+        }
+        void action(() => send(e.submitter.value, event))
+      }
+
+      $('player').oninput = () => refreshLeaderboard().catch(() => {})
+
+      // лидерборд меняется и без пульта (npm run produce)
+      setInterval(() => refreshLeaderboard().catch(() => {}), 2000)
+      refreshLeaderboard().catch((err) => ($('error').textContent = err.message))
+    </script>
+  </body>
+</html>

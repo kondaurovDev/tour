@@ -1,0 +1,19 @@
+{
+  // Скрипты запускает Node.js напрямую, удаляя типы. tsc здесь только проверяет их,
+  // а этот файл даёт редактору те же настройки (без него scripts/ не видит типы Node.js).
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    // Только синтаксис, который Node.js умеет просто стереть: без enum, namespace и т.п.
+    "erasableSyntaxOnly": true,
+    // import type обязателен для типов: иначе Node.js будет искать их при запуске
+    "verbatimModuleSyntax": true
+  },
+  "include": ["."]
+}
